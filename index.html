@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a6b3c">
+<title>Mission Pfotenklick 🐾</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== TOKENS ===== */
+  :root {
+    --jungle:    #1a6b3c;
+    --jungle-d:  #0e4224;
+    --jungle-l:  #e8f5ef;
+    --gold:      #f5a623;
+    --gold-d:    #c47f0a;
+    --gold-l:    #fff8e8;
+    --sky:       #3b9fd4;
+    --sky-l:     #e6f5ff;
+    --danger:    #d44e2e;
+    --success:   #2a9d4e;
+    --bg:        #f7f3ee;
+    --card:      #ffffff;
+    --text:      #1e1a14;
+    --muted:     #6b5e4e;
+    --radius:    16px;
+    --radius-sm: 12px;
+    --shadow:    0 4px 20px rgba(0,0,0,0.12);
+    --safe-top:    env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* ===== RESET ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    height: 100%; overflow: hidden;
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    font-size: 16px;
+  }
+
+  /* ===== APP SHELL ===== */
+  #app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
+  .screen.active { display: flex; }
+
+  /* ===== SCROLL AREA ===== */
+  .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; }
+  .scroll-pad { padding: 16px 16px calc(100px + var(--safe-bottom)); }
+
+  /* ===== TOP NAV ===== */
+  .top-bar {
+    background: var(--jungle); color: white;
+    padding: 12px 16px; padding-top: calc(12px + var(--safe-top));
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0; z-index: 10;
+  }
+  .top-bar h1 { font-family: 'Fredoka One', cursive; font-size: 20px; flex: 1; letter-spacing: 0.5px; }
+  .top-bar .mission-count { font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-bar-wrap { background: rgba(0,0,0,0.15); height: 5px; flex-shrink: 0; }
+  .progress-bar-fill { background: var(--gold); height: 5px; transition: width 0.5s ease; }
+
+  /* ===== CARDS ===== */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+  .card-title { font-family: 'Fredoka One', cursive; font-size: 20px; color: var(--jungle); margin-bottom: 8px; }
+  .card-text { font-size: 15px; color: var(--muted); line-height: 1.6; }
+
+  /* ===== BUTTONS — min 48px touch target ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 16px;
+    min-height: 52px; padding: 14px 24px; border-radius: 50px; border: none; cursor: pointer;
+    transition: transform 0.12s, opacity 0.12s; text-decoration: none; width: 100%;
+    -webkit-appearance: none;
+  }
+  .btn:active { transform: scale(0.96); opacity: 0.88; }
+  .btn-primary { background: var(--jungle); color: white; box-shadow: 0 4px 16px rgba(26,107,60,0.35); }
+  .btn-gold { background: var(--gold); color: white; box-shadow: 0 4px 16px rgba(245,166,35,0.4); }
+  .btn-sky { background: var(--sky); color: white; }
+  .btn-outline { background: transparent; color: var(--jungle); border: 2.5px solid var(--jungle); }
+  .btn-sm { min-height: 44px; padding: 10px 18px; font-size: 14px; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn:disabled { opacity: 0.38; pointer-events: none; }
+
+  /* ===== MODE SELECTOR ===== */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; width: 100%; }
+  .mode-card {
+    background: rgba(255,255,255,0.12); border: 2.5px solid rgba(255,255,255,0.2);
+    border-radius: var(--radius); padding: 20px 12px; text-align: center; cursor: pointer;
+    transition: border-color 0.2s, background 0.2s; min-height: 110px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .mode-card.selected { border-color: var(--gold); background: rgba(245,166,35,0.18); }
+  .mode-card .icon { font-size: 36px; display: block; margin-bottom: 6px; }
+  .mode-card h3 { font-family: 'Fredoka One', cursive; font-size: 17px; color: white; }
+  .mode-card p { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 3px; }
+
+  /* ===== MISSION DETAIL HEADER ===== */
+  .mission-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .mission-badge { background: var(--gold); color: white; font-family: 'Fredoka One', cursive; font-size: 12px; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+  .mission-title { font-family: 'Fredoka One', cursive; font-size: 22px; color: var(--jungle-d); line-height: 1.2; margin-bottom: 12px; }
+  .mission-desc { font-size: 15px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+
+  /* ===== STORY BOX ===== */
+  .story-box {
+    background: var(--jungle-l); border-left: 4px solid var(--jungle);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 14px 16px; margin-bottom: 16px;
+    font-size: 15px; color: var(--jungle-d); line-height: 1.7;
+  }
+  .story-box .story-label { font-family: 'Fredoka One', cursive; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--jungle); margin-bottom: 6px; display: block; }
+
+  /* ===== PHOTO / LIVE CAMERA ===== */
+  .camera-wrapper { position: relative; border-radius: var(--radius); overflow: hidden; background: #111; margin-bottom: 12px; width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+  .camera-wrapper video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .camera-wrapper canvas { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .camera-wrapper.captured video { display: none; }
+  .camera-wrapper.captured canvas { display: block; }
+  .camera-placeholder { text-align: center; color: white; padding: 28px 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .camera-placeholder .cam-icon { font-size: 52px; display: block; margin-bottom: 10px; }
+  .camera-placeholder p { font-size: 14px; font-weight: 700; opacity: 0.85; line-height: 1.4; }
+  .camera-controls { display: flex; gap: 10px; margin-bottom: 12px; }
+  .shutter-btn {
+    flex: 1; background: var(--jungle); color: white; border: none; border-radius: 50px;
+    min-height: 52px; padding: 14px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 16px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(26,107,60,0.35); transition: transform 0.12s; -webkit-appearance: none;
+  }
+  .shutter-btn:active { transform: scale(0.96); }
+  .shutter-btn.retake { background: var(--muted); box-shadow: none; }
+  .shutter-btn:disabled { opacity: 0.38; pointer-events: none; }
+  .cam-switch-btn {
+    background: rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.4);
+    color: white; border-radius: 50%; width: 48px; height: 48px; font-size: 22px;
+    cursor: pointer; position: absolute; top: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .photo-status { font-size: 14px; color: var(--muted); text-align: center; margin-bottom: 8px; }
+  .photo-status.saved { color: var(--success); font-weight: 700; }
+
+  /* ===== CHOICE / QUIZ ===== */
+  .choice-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .choice-btn {
+    background: white; border: 2px solid #e0d8d0; border-radius: var(--radius-sm);
+    min-height: 52px; padding: 14px 16px;
+    font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; text-align: left; transition: background 0.12s; color: var(--text);
+    width: 100%; line-height: 1.4; -webkit-appearance: none;
+  }
+  .choice-btn:active { background: var(--jungle-l); }
+  .choice-btn.correct { border-color: var(--success); background: #e6f7ed; color: var(--success); }
+  .choice-btn.wrong { border-color: var(--danger); background: #fdecea; color: var(--danger); }
+
+  /* ===== TEXT INPUT ===== */
+  .text-input-area {
+    width: 100%; border: 2px solid #e0d8d0; border-radius: var(--radius-sm);
+    padding: 14px; font-family: 'Nunito', sans-serif;
+    font-size: 16px; color: var(--text); resize: none; min-height: 110px;
+    outline: none; transition: border-color 0.2s; margin-bottom: 12px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .text-input-area:focus { border-color: var(--jungle); }
+
+  /* ===== MATCH / CLICK & MATCH ===== */
+  .match-container { display: flex; gap: 10px; margin-bottom: 12px; }
+  .match-col { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .match-col h4 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 2px; }
+  .match-item {
+    background: white; border: 2px solid #e0d8d0; border-radius: var(--radius-sm);
+    padding: 12px 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background 0.12s; user-select: none; text-align: center;
+    min-height: 48px; display: flex; align-items: center; justify-content: center;
+    line-height: 1.3; word-break: break-word;
+  }
+  .match-item:active { background: var(--jungle-l); }
+  .match-item.selected { border-color: var(--gold); background: var(--gold-l); }
+  .match-item.matched { border-color: var(--success); background: #e6f7ed; pointer-events: none; }
+  .match-item.wrong-match { border-color: var(--danger); background: #fdecea; animation: shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+  /* ===== GPS ===== */
+  .gps-display { background: var(--sky-l); border: 2px solid var(--sky); border-radius: var(--radius); padding: 24px 16px; text-align: center; margin-bottom: 14px; }
+  .gps-display .gps-icon { font-size: 52px; }
+  .gps-display p { font-size: 15px; color: var(--sky); font-weight: 700; margin-top: 10px; line-height: 1.4; }
+  .gps-status { font-size: 13px; color: var(--muted); margin-top: 8px; font-style: italic; }
+  .gps-bar { height: 10px; background: #d0e8f5; border-radius: 5px; margin: 14px 0; overflow: hidden; }
+  .gps-bar-fill { height: 100%; background: var(--sky); border-radius: 5px; transition: width 0.5s; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: calc(80px + var(--safe-bottom)); left: 16px; right: 16px;
+    transform: translateY(20px);
+    background: var(--jungle-d); color: white; padding: 14px 20px; border-radius: 14px;
+    font-weight: 700; font-size: 15px; z-index: 9997; opacity: 0;
+    transition: opacity 0.25s, transform 0.25s; pointer-events: none;
+    text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    background: white; border-top: 1px solid #e8e0d8;
+    padding: 12px 16px; padding-bottom: calc(12px + var(--safe-bottom));
+    display: flex; gap: 10px; flex-shrink: 0;
+  }
+
+  /* ===== MISSION LIST ===== */
+  .mission-list-item {
+    display: flex; align-items: center; gap: 14px; padding: 14px;
+    background: var(--card); border-radius: var(--radius-sm);
+    margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    cursor: pointer; transition: opacity 0.12s; min-height: 68px;
+  }
+  .mission-list-item:active { opacity: 0.7; }
+  .mission-list-item.locked { opacity: 0.4; pointer-events: none; }
+  .mission-list-item .m-icon { font-size: 26px; width: 46px; height: 46px; min-width: 46px; background: var(--jungle-l); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mission-list-item.done .m-icon { background: #e6f7ed; }
+  .mission-list-item .m-info { flex: 1; min-width: 0; }
+  .mission-list-item .m-name { font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .mission-list-item .m-type { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .mission-list-item .m-check { font-size: 20px; flex-shrink: 0; }
+
+  /* ===== COMPLETION ===== */
+  .completion { text-align: center; padding: 32px 16px; }
+  .completion .trophy { font-size: 72px; animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1); display: block; }
+  @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+  .completion h2 { font-family: 'Fredoka One', cursive; font-size: 30px; color: var(--jungle); margin: 14px 0 8px; }
+  .completion p { color: var(--muted); font-size: 15px; margin-bottom: 20px; line-height: 1.6; }
+
+  /* ===== AUDIO BAR ===== */
+  .audio-bar { background: var(--jungle-d); color: white; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .audio-bar button { background: none; border: none; color: white; cursor: pointer; font-size: 22px; padding: 4px; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .audio-bar .audio-label { flex: 1; font-weight: 600; font-size: 13px; opacity: 0.85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ===== UTIL ===== */
+  .tag { display: inline-block; background: var(--jungle-l); color: var(--jungle); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-right: 4px; }
+  .text-success { color: var(--success); font-weight: 700; font-size: 15px; margin-top: 10px; }
+  .text-danger { color: var(--danger); font-weight: 700; font-size: 15px; margin-top: 10px; }
+
+  /* ===== INTRO OVERLAY ===== */
+  #intro-overlay {
+    position: fixed; inset: 0;
+    background: linear-gradient(160deg, #0a3d20 0%, #1a6b3c 100%);
+    display: flex; flex-direction: column; align-items: center;
+    z-index: 9999; color: white;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(28px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  }
+  #intro-overlay .intro-inner {
+    width: 100%; max-width: 420px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; margin: auto;
+  }
+  #intro-overlay h1 { font-family: 'Fredoka One', cursive; font-size: 34px; margin-bottom: 8px; line-height: 1.1; }
+  #intro-overlay p { font-size: 15px; opacity: 0.85; line-height: 1.7; margin: 0 0 18px; }
+  #intro-overlay .skip-btn { font-size: 13px; opacity: 0.6; cursor: pointer; text-decoration: underline; margin-top: 12px; min-height: 44px; display: flex; align-items: center; }
+
+  /* ===== TEAM INPUT ===== */
+  .team-input {
+    border: 2px solid rgba(255,255,255,0.35); border-radius: 14px;
+    background: rgba(255,255,255,0.12); color: white;
+    font-size: 16px; padding: 14px 16px;
+    font-family: 'Nunito', sans-serif; width: 100%;
+    outline: none; margin-bottom: 10px; font-weight: 600;
+    -webkit-appearance: none; min-height: 52px;
+  }
+  .team-input::placeholder { color: rgba(255,255,255,0.45); }
+  .team-input:focus { border-color: var(--gold); }
+
+  /* ===== DEV TOOLS PANEL ===== */
+  #dev-panel {
+    position: fixed; inset: 0; z-index: 99998;
+    display: none; align-items: flex-end;
+  }
+  #dev-panel.open { display: flex; }
+  #dev-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(2px);
+  }
+  #dev-drawer {
+    position: relative; z-index: 1;
+    width: 100%; max-height: 80vh;
+    background: #0e1117;
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.5);
+    animation: slideUp 0.25s cubic-bezier(0.34,1.3,0.64,1);
+  }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  #dev-header {
+    background: #161b22; padding: 14px 16px 12px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid #30363d; flex-shrink: 0;
+  }
+  #dev-header h2 {
+    font-family: 'Courier New', monospace; font-size: 14px;
+    color: #58d68d; font-weight: 700; flex: 1; letter-spacing: 0.5px;
+  }
+  #dev-header .dev-close {
+    background: #21262d; border: 1px solid #30363d; color: #8b949e;
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px;
+    font-family: 'Courier New', monospace;
+  }
+  #dev-header .dev-close:hover { background: #30363d; color: white; }
+  #dev-body { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .dev-section-title {
+    font-family: 'Courier New', monospace; font-size: 10px;
+    color: #58a6ff; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 4px 0 2px; border-bottom: 1px solid #21262d; margin-bottom: 2px;
+  }
+  .dev-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dev-btn {
+    font-family: 'Courier New', monospace; font-size: 12px; font-weight: 700;
+    padding: 7px 12px; border-radius: 6px; border: 1px solid #30363d;
+    cursor: pointer; background: #21262d; color: #c9d1d9;
+    transition: all 0.12s; white-space: nowrap;
+  }
+  .dev-btn:hover { background: #30363d; color: white; border-color: #58a6ff; }
+  .dev-btn.danger { border-color: #f85149; color: #f85149; }
+  .dev-btn.danger:hover { background: #3d1c1c; }
+  .dev-btn.success { border-color: #3fb950; color: #3fb950; }
+  .dev-btn.success:hover { background: #1c3d26; }
+  .dev-btn.gold { border-color: #e3b341; color: #e3b341; }
+  .dev-btn.gold:hover { background: #3d3212; }
+
+  .dev-mission-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px;
+  }
+  .dev-mission-btn {
+    font-family: 'Courier New', monospace; font-size: 11px;
+    padding: 7px 8px; border-radius: 6px; border: 1px solid #30363d;
+    cursor: pointer; background: #21262d; color: #8b949e;
+    text-align: left; transition: all 0.12s; line-height: 1.4;
+  }
+  .dev-mission-btn:hover { background: #30363d; color: white; border-color: #58d68d; }
+  .dev-mission-btn.is-done { border-color: #3fb950; color: #3fb950; }
+  .dev-mission-btn .dev-m-id { font-size: 9px; opacity: 0.5; display: block; }
+
+  .dev-state-box {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 10px; font-family: 'Courier New', monospace; font-size: 11px;
+    color: #8b949e; max-height: 120px; overflow-y: auto; white-space: pre-wrap;
+    word-break: break-all; line-height: 1.5;
+  }
+  .dev-input-row { display: flex; gap: 6px; }
+  .dev-input {
+    flex: 1; background: #21262d; border: 1px solid #30363d; border-radius: 6px;
+    padding: 7px 10px; font-family: 'Courier New', monospace; font-size: 12px;
+    color: #c9d1d9; outline: none;
+  }
+  .dev-input:focus { border-color: #58a6ff; }
+
+  #dev-fab {
+    position: fixed; bottom: calc(80px + var(--safe-bottom)); right: 14px; z-index: 9000;
+    background: #0e1117; border: 1px solid #30363d; color: #58d68d;
+    border-radius: 10px; padding: 10px 14px; font-family: 'Courier New', monospace;
+    font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4); transition: all 0.15s;
+    display: none; min-height: 44px; min-width: 44px;
+  }
+  #dev-fab:active { background: #161b22; border-color: #58d68d; transform: scale(0.95); }
+
+  /* ===== TEAM INPUT ===== */
+  .team-input {
+    border: 2px solid rgba(255,255,255,0.3); border-radius: 12px;
+    background: rgba(255,255,255,0.1); color: white; font-size: 16px;
+    padding: 12px 16px; font-family: 'Nunito', sans-serif; width: 100%;
+    outline: none; margin-bottom: 10px; font-weight: 600;
+  }
+  .team-input::placeholder { color: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+
+<!-- INTRO OVERLAY -->
+<div id="intro-overlay">
+  <div class="intro-inner">
+  <span style="font-size:64px;margin-bottom:12px;display:block">🐾</span>
+  <h1>Mission Pfotenklick!</h1>
+  <p id="intro-text">Willkommen, angehende Entdecker! Eure Aufgabe ist es, die Geheimnisse des Zoos zu lüften, spannende Tiere zu entdecken, und Dr. Bartaffe auf die Spur zu kommen. Seid ihr bereit für das pfotastischste Abenteuer?</p>
+  <div style="margin-bottom:16px;width:100%">
+    <label style="font-size:13px;opacity:0.75;display:block;margin-bottom:8px;text-align:left">Euer Team-/Spielername:</label>
+    <input class="team-input" id="player-name-input" type="text" placeholder="z.B. Dschungel-Detektive" maxlength="40">
+  </div>
+  <div class="mode-grid">
+    <div class="mode-card" id="mode-team" onclick="selectMode('team')">
+      <span class="icon">👥</span>
+      <h3>Team</h3>
+      <p>Gemeinsam stark!</p>
+    </div>
+    <div class="mode-card" id="mode-solo" onclick="selectMode('solo')">
+      <span class="icon">🦸</span>
+      <h3>Solo</h3>
+      <p>Auf eigene Faust</p>
+    </div>
+  </div>
+  <button class="btn btn-gold" onclick="startAdventure()" style="max-width:360px">🚀 Abenteuer starten!</button>
+  <span class="skip-btn" onclick="startAdventure()">Direkt weiterspringen →</span>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar" id="top-bar" style="display:none">
+    <span style="font-size:22px">🐾</span>
+    <h1>Pfotenklick</h1>
+    <span class="mission-count" id="progress-label">0 / 21</span>
+  </div>
+  <div class="progress-bar-wrap" id="progress-bar-wrap" style="display:none">
+    <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+  </div>
+
+  <!-- SCREEN: MAP (mission list) -->
+  <div class="screen active" id="screen-map">
+    <div class="scroll">
+      <div style="background:var(--jungle);padding:16px 16px 20px;color:white;text-align:center">
+        <p style="font-family:'Fredoka One',cursive;font-size:22px;margin-bottom:2px">🗺️ Missions-Karte</p>
+        <p style="font-size:13px;opacity:0.8" id="map-subtitle">Wählt eine Mission und erkundet den Zoo!</p>
+      </div>
+      <div style="padding:16px" id="mission-list-container"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: MISSION DETAIL -->
+  <div class="screen" id="screen-mission">
+    <div id="audio-bar-area"></div>
+    <div class="scroll">
+      <div class="scroll-pad" id="mission-content"></div>
+    </div>
+    <div class="bottom-nav" id="mission-nav">
+      <button class="btn btn-outline btn-sm" onclick="showMap()" style="flex:0 0 auto;width:auto;padding:10px 16px">← Karte</button>
+      <button class="btn btn-primary" id="complete-btn" onclick="completeMission()" style="flex:1" disabled>✅ Abschließen</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- DEV TOOLS FAB -->
+<button id="dev-fab" onclick="openDevPanel()">⚙ DEV</button>
+
+<!-- DEV TOOLS PANEL -->
+<div id="dev-panel">
+  <div id="dev-backdrop" onclick="closeDevPanel()"></div>
+  <div id="dev-drawer">
+    <div id="dev-header">
+      <h2>⚙ Developer Tools</h2>
+      <button class="dev-close" onclick="closeDevPanel()">✕ schließen</button>
+    </div>
+    <div id="dev-body">
+
+      <!-- Navigation -->
+      <div>
+        <div class="dev-section-title">// Navigation</div>
+        <div class="dev-btn-row" style="margin-top:6px">
+          <button class="dev-btn success" onclick="devGoMap()">🗺 Zur Karte</button>
+          <button class="dev-btn success" onclick="devGoIntro()">🏠 Zum Intro</button>
+          <button class="dev-btn danger" onclick="devReset()">🗑 Komplett zurücksetzen</button>
+        </div>
+      </div>
+
+      <!-- Mission Jump -->
+      <div>
+        <div class="dev-section-title">// Mission anspringen</div>
+        <div class="dev-mission-grid" id="dev-mission-grid" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Quick actions -->
+      <div>
+        <div class="dev-section-title">// Fortschritt</div>
+        <div class="dev-btn-row" style="margin-top:6px">
+          <button class="dev-btn gold" onclick="devCompleteAll()">✅ Alle abschließen</button>
+          <button class="dev-btn gold" onclick="devCompleteUpTo()">⏩ Bis hierher abschließen</button>
+          <button class="dev-btn danger" onclick="devClearCompleted()">❌ Fortschritt löschen</button>
+        </div>
+      </div>
+
+      <!-- Player -->
+      <div>
+        <div class="dev-section-title">// Spieler</div>
+        <div class="dev-input-row" style="margin-top:6px">
+          <input class="dev-input" id="dev-name-input" placeholder="Name ändern..." maxlength="40">
+          <button class="dev-btn success" onclick="devSetName()">✓</button>
+        </div>
+        <div class="dev-btn-row" style="margin-top:6px">
+          <button class="dev-btn" onclick="devSetMode('team')">👥 Team</button>
+          <button class="dev-btn" onclick="devSetMode('solo')">🦸 Solo</button>
+        </div>
+      </div>
+
+      <!-- State inspector -->
+      <div>
+        <div class="dev-section-title">// State Inspector</div>
+        <div class="dev-state-box" id="dev-state-box" style="margin-top:6px">Lade...</div>
+        <div class="dev-btn-row" style="margin-top:6px">
+          <button class="dev-btn" onclick="devRefreshState()">🔄 Aktualisieren</button>
+          <button class="dev-btn" onclick="devCopyState()">📋 Kopieren</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   DATA — All missions from the documents
+====================================================== */
+const MISSIONS = [
+  {
+    id: 0,
+    type: 'story',
+    icon: '📖',
+    title: 'Der Anfang',
+    badge: 'Intro',
+    audio: null,
+    story: 'Entdeckt die Tiere, haltet besondere Momente fest und zeigt wie spannend, witzig und wunderbar die Tierwelt ist. Euer Abenteuer beginnt jetzt – seid ihr bereit, Detektive der Tierwelt zu werden?',
+    autoComplete: true,
+  },
+  {
+    id: 1,
+    type: 'photo',
+    icon: '📸',
+    title: 'Auf geht\'s! — Gruppenfoto',
+    badge: 'Mission 1',
+    story: 'Hier beginnt eure Mission: Schießt ein Gruppenfoto und lasst den Spaß beginnen!',
+    photoLabel: 'Schießt jetzt euer Gruppen-Startfoto 📸',
+  },
+  {
+    id: 2,
+    type: 'story',
+    icon: '🐒',
+    title: 'Wer sind die Gibbons?',
+    badge: 'Story',
+    hasAudio: true,
+    story: 'Unsere Gibbons gehören zur Gattung Hylobates – bei uns auch als Weißhandgibbons bekannt! Ihren Namen haben sie vom weißen Fell an ihren Händen. Genau wie wir leben sie in Familien und werden über 30 Jahre alt! Ursprünglich kommen sie aus Südwest-China. Ihre weit nach hinten gestellten Daumen nutzen sie wie Haken, um blitzschnell durch die Bäume zu schwingen!',
+    autoComplete: true,
+  },
+  {
+    id: 3,
+    type: 'photo',
+    icon: '🐒',
+    title: 'Das erste Gibbon-Foto',
+    badge: 'Mission 2',
+    story: 'Jetzt da ihr so viel von den Gibbons erfahren habt, wird es Zeit sie auch zu finden! Schießt ein Foto von einem Gibbon, um seine Aufmerksamkeit zu bekommen.',
+    photoLabel: 'Foto von einem Gibbon machen 🐒',
+  },
+  {
+    id: 4,
+    type: 'choice',
+    icon: '🧩',
+    title: 'Gibbon-Rätsel: Wer bin ich?',
+    badge: 'Mission 3',
+    story: 'Lauscht genau hin – die Gibbons stellen euch ein Rätsel um den ersten Teil der Karte zu erlangen!',
+    question: '"Ich trage Streifen statt Flecken, schleiche leise durch den Dschungel und bin der König der Raubtiere. Wer bin ich?"',
+    choices: ['Leopard', 'Tiger', 'Löwe', 'Gepard'],
+    correct: 1,
+    correctMsg: '🎉 Richtig! Der Tiger ist gemeint – und ihr bekommt den ersten Teil der Karte!',
+    wrongMsg: '❌ Nicht ganz – denkt an die Streifen!',
+  },
+  {
+    id: 5,
+    type: 'story',
+    icon: '🗺️',
+    title: 'Der erste Teil der Karte!',
+    badge: 'Story',
+    story: 'Ihr konntet das Rätsel lösen! Somit bekommt ihr den ersten Teil der Karte. Dieses Abenteuer wird euch noch die Augen öffnen! Jetzt geht es weiter zu den Sumatra-Tigern.',
+    autoComplete: true,
+  },
+  {
+    id: 6,
+    type: 'story',
+    icon: '🐯',
+    title: 'Sumatra-Tiger',
+    badge: 'Story',
+    hasAudio: true,
+    story: 'Endlich, wir sind bei den Tigern angekommen! Diese eleganten Lebewesen werden Sumatra-Tiger genannt, da sie aus den Wäldern Sumatras kommen – einer weit entfernten Insel in Indonesien. Obwohl diese Raubkatzen zu den Großkatzen gehören, lieben sie das Wasser und sind fantastische Schwimmer! Sie verspeisen bis zu 4 kg Fleisch – fast so viel wie 28 Schulbrote. Leider sind sie vom Aussterben bedroht, weshalb sie hier im Zoo geschützt werden.',
+    autoComplete: true,
+  },
+  {
+    id: 7,
+    type: 'photo',
+    icon: '🎭',
+    title: 'Tarnung wie ein Tiger!',
+    badge: 'Mission 4',
+    story: 'Der Tiger fordert euch heraus! Schießt ein Bild, wo ihr so gut wie möglich getarnt seid und vergleicht eure Bilder. Welches war eurer Meinung nach das beste?',
+    photoLabel: 'Foto: Seid so gut getarnt wie ein Tiger! 🐯',
+  },
+  {
+    id: 8,
+    type: 'story',
+    icon: '🐫',
+    title: 'Die Überlebenskünstler der Wüste',
+    badge: 'Story',
+    hasAudio: true,
+    story: 'Das nächste Tier ist ein guter Freund des Tigers: das Trampeltier oder Kamel! Das Kamel ist perfekt für die Wüste angepasst: Es klappt seine Ohren zu, damit kein Sand reinkommt, kann bis zu 150 Liter Wasser auf einmal trinken und für mehrere Tage speichern. Seine Höcker beinhalten Fett, das genutzt werden kann, falls kein Essen vorhanden ist. Clever, oder?',
+    autoComplete: true,
+  },
+  {
+    id: 9,
+    type: 'text',
+    icon: '💧',
+    title: 'Wasserflaschen-Rätsel',
+    badge: 'Mission 5',
+    story: 'Die Kamele wollen testen, ob ihr zugehört habt!',
+    question: 'Wie viele 0,5 Liter Wasserflaschen bräuchte man, um 150 Liter zu füllen? Schreibt eure Antwort und Überlegung auf:',
+    placeholder: 'Schreibt eure Schätzung hier...',
+    hint: '💡 Tipp: 150 ÷ 0,5 = ?',
+  },
+  {
+    id: 10,
+    type: 'choice',
+    icon: '❓',
+    title: 'Was steckt in den Höckern?',
+    badge: 'Mission 6',
+    story: 'Gut gemacht! Jetzt die zweite Frage der Kamele:',
+    question: 'Was befindet sich in den Höckern der Kamele?',
+    choices: ['Wasser', 'Fett', 'Luft', 'Nahrung'],
+    correct: 1,
+    correctMsg: '🎉 Richtig! In den Höckern steckt Fett – kein Wasser, wie viele denken!',
+    wrongMsg: '❌ Nicht ganz – denkt an das, was sie als Energiereserve nutzen können.',
+  },
+  {
+    id: 11,
+    type: 'story',
+    icon: '🦓',
+    title: 'Zebras & Antilopen entdecken',
+    badge: 'Story',
+    story: 'Die Kamele verraten euch jetzt die letzten beiden Tiere: Zebras und Antilopen. Die Chapman-Zebras kommen aus dem südlichen Afrika – jedes Zebra hat sein eigenes einzigartiges Streifenmuster! Die Sitatunga-Antilope kommt aus dem mittleren Afrika und ist ein genialer Schwimmer dank ihres öligen Fells.',
+    autoComplete: true,
+  },
+  {
+    id: 12,
+    type: 'text',
+    icon: '🦓',
+    title: 'Zebra-Streifen zählen',
+    badge: 'Mission 7',
+    story: 'Sucht euch ein schönes Zebra aus und zählt seine Streifen!',
+    question: 'Auf wie viele Streifen kommt ihr? Zählt so genau wie möglich und notiert hier:',
+    placeholder: 'Anzahl der Streifen und eure Notizen...',
+  },
+  {
+    id: 13,
+    type: 'photo',
+    icon: '🦌',
+    title: 'Antilopen-Aktion',
+    badge: 'Mission 8',
+    story: 'Diese Antilopen sind nicht nur gute Schwimmer, sie sind auch sehr flink!',
+    photoLabel: 'Macht ein Foto von einer Antilope in Aktion 🦌',
+  },
+  {
+    id: 14,
+    type: 'match',
+    icon: '🧠',
+    title: 'Tier-Zuordnung: Click & Match',
+    badge: 'Mission 9',
+    story: 'Der zweite Teil der Karte enthüllt sich! Zeigt, dass ihr gut aufgepasst habt.',
+    question: 'Ordnet die Tiere ihrem Herkunftsgebiet zu:',
+    leftItems:  ['Weißhandgibbon', 'Sumatra-Tiger', 'Chapman-Zebra', 'Sitatunga-Antilope'],
+    rightItems: ['Mittleres Afrika', 'Südwest-China', 'Indonesien / Sumatra', 'Südliches Afrika'],
+    correctPairs: { 0: 1, 1: 2, 2: 3, 3: 0 },
+  },
+  {
+    id: 15,
+    type: 'photo',
+    icon: '🐦',
+    title: 'Vogelhaus erkunden',
+    badge: 'Mission 10',
+    story: 'Ab ins Vogelhaus! Geht rein und betrachtet alle Tiere genauer. Achtet auf versteckte Details und macht so viele Fotos wie möglich!',
+    photoLabel: 'Euer bestes Foto aus dem Vogelhaus 🦜',
+  },
+  {
+    id: 16,
+    type: 'text',
+    icon: '🦢',
+    title: 'Reiher-Test: Was habt ihr gelernt?',
+    badge: 'Mission 11',
+    story: 'Beim Reiher angekommen, testet ihr alle Aktivitäten im Gehege. Was habt ihr gelernt?',
+    question: 'Schreibt auf, was ihr beim Reiher-Gehege alles ausprobiert und gelernt habt:',
+    placeholder: 'Eure Notizen vom Reiher-Gehege...',
+  },
+  {
+    id: 17,
+    type: 'choice',
+    icon: '🦉',
+    title: 'Schnee-Eulen: Gefieder-Geheimnis',
+    badge: 'Mission 12',
+    story: 'Schnee-Eulen sind perfekt für Schneegebiete angepasst. Geht leise in ihr Gehege.',
+    question: 'Was macht das Gefieder der Schnee-Eulen zu einem Tarnungsmeister?',
+    choices: [
+      'Es ist grün wie Gras',
+      'Es ist weiß und dick – für Tarnung & Wärme',
+      'Es leuchtet in der Nacht',
+      'Es riecht nach Schnee',
+    ],
+    correct: 1,
+    correctMsg: '✅ Genau! Dickes, weißes Gefieder tarnt und wärmt sie perfekt.',
+    wrongMsg: '❌ Schaut nochmal genau hin!',
+  },
+  {
+    id: 18,
+    type: 'photo',
+    icon: '🦉',
+    title: 'Foto mit den Schnee-Eulen',
+    badge: 'Mission 13',
+    story: 'Macht ein Foto vor den Schnee-Eulen um diesen Moment zu bewahren – Eulen sind bekannt für ihr stilles Gleiten und ihre Unauffälligkeit, genau wie Meister-Entdecker!',
+    photoLabel: 'Euer Foto mit den Schnee-Eulen 🦉',
+  },
+  {
+    id: 19,
+    type: 'gps',
+    icon: '📍',
+    title: 'Uhu finden – GPS-Mission',
+    badge: 'Mission 14',
+    story: 'Die Uhus sind besonders groß, doch mit ihrem Gefieder sind sie perfekt getarnt. Macht euch auf den Weg zu ihrem Gehege!',
+    targetLat: 52.2764,
+    targetLng:  7.4391,
+    targetRadius: 100,
+    targetLabel: 'Uhu-Gehege im NaturZoo Rheine',
+  },
+  {
+    id: 20,
+    type: 'text',
+    icon: '🦊',
+    title: 'Goldschakal: Unterschiede entdecken',
+    badge: 'Mission 16',
+    story: 'Die Goldschakale gehören zur selben Familie wie Wölfe und Hunde. Schaue dich um!',
+    question: 'Schreibe Unterschiede zwischen Goldschakalen, Wölfen und Hunden auf:',
+    placeholder: 'Was fällt euch auf? Körperbau, Fell, Verhalten...',
+  },
+  {
+    id: 21,
+    type: 'photo',
+    icon: '🐧',
+    title: 'Flamingo-Kolonie fotografieren',
+    badge: 'Mission 21',
+    story: 'Die Chile-Flamingos sind die wahren Profis auf einem Bein! Sie lagern rote Farbstoffe aus ihrer Nahrung. Die jungen Flamingos sehen eher orange aus, da sie Möhrensaft trinken. Macht ein Bild einer Gruppe, bevor ihr wieder geht!',
+    photoLabel: 'Foto einer Flamingo-Gruppe 🦩',
+  },
+];
+
+/* ======================================================
+   STATE & PERSISTENCE
+====================================================== */
+const STORAGE_KEY = 'pfotenklick_v2';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    playerName: '',
+    mode: '',
+    completed: {},   // { missionId: true }
+    answers: {},     // { missionId: string }
+    photos: {},      // { missionId: dataURL }
+    gpsStatus: {},   // { missionId: 'done'|'pending' }
+    matchResults: {},
+  };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch(e) {}
+}
+
+let STATE = loadState();
+let currentMissionId = null;
+let gpsWatchId = null;
+let matchSelLeft = null;
+let matchSelRight = null;
+
+/* ======================================================
+   INTRO & MODE SELECTION
+====================================================== */
+let selectedMode = STATE.mode || '';
+
+function selectMode(m) {
+  selectedMode = m;
+  document.getElementById('mode-team').classList.toggle('selected', m === 'team');
+  document.getElementById('mode-solo').classList.toggle('selected', m === 'solo');
+}
+
+if (STATE.mode) selectMode(STATE.mode);
+
+function startAdventure() {
+  const nameInput = document.getElementById('player-name-input');
+  const name = nameInput ? nameInput.value.trim() : '';
+  STATE.playerName = name || (selectedMode === 'team' ? 'Dschungel-Team' : 'Entdecker');
+  STATE.mode = selectedMode || 'solo';
+  saveState();
+
+  document.getElementById('intro-overlay').style.display = 'none';
+  document.getElementById('top-bar').style.display = 'flex';
+  document.getElementById('progress-bar-wrap').style.display = 'block';
+
+  updateProgressBar();
+  renderMissionList();
+  showDevFab();
+}
+
+// If already played, skip intro
+if (STATE.mode && STATE.playerName) {
+  document.getElementById('intro-overlay').style.display = 'none';
+  document.getElementById('top-bar').style.display = 'flex';
+  document.getElementById('progress-bar-wrap').style.display = 'block';
+  updateProgressBar();
+  renderMissionList();
+  showDevFab();
+}
+
+/* ======================================================
+   PROGRESS
+====================================================== */
+function doneCount() {
+  return Object.keys(STATE.completed).length;
+}
+
+function updateProgressBar() {
+  const total = MISSIONS.length;
+  const done = doneCount();
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = done + ' / ' + total;
+}
+
+/* ======================================================
+   MISSION LIST
+====================================================== */
+function renderMissionList() {
+  const container = document.getElementById('mission-list-container');
+  const sub = document.getElementById('map-subtitle');
+  sub.textContent = (STATE.playerName || 'Entdecker') + (STATE.mode === 'team' ? ' – Team-Modus 👥' : ' – Solo-Modus 🦸');
+
+  container.innerHTML = '';
+  MISSIONS.forEach((m, idx) => {
+    const done = !!STATE.completed[m.id];
+    // Unlock rule: first mission always open, else previous must be done
+    const unlocked = idx === 0 || !!STATE.completed[MISSIONS[idx-1].id];
+
+    const div = document.createElement('div');
+    div.className = 'mission-list-item' + (done ? ' done' : '') + (!unlocked ? ' locked' : '');
+    div.innerHTML = `
+      <div class="m-icon">${m.icon}</div>
+      <div class="m-info">
+        <div class="m-name">${m.title}</div>
+        <div class="m-type"><span class="tag">${m.badge}</span>${typeLabel(m.type)}</div>
+      </div>
+      <div class="m-check">${done ? '✅' : (!unlocked ? '🔒' : '▶️')}</div>
+    `;
+    if (unlocked) div.onclick = () => openMission(m.id);
+    container.appendChild(div);
+  });
+}
+
+function typeLabel(t) {
+  const map = { story:'📖 Story', photo:'📸 Foto', choice:'🔘 Quiz', text:'✍️ Freitext', match:'🔗 Zuordnung', gps:'📍 GPS' };
+  return map[t] || t;
+}
+
+/* ======================================================
+   OPEN MISSION
+====================================================== */
+function openMission(id) {
+  currentMissionId = id;
+  const m = MISSIONS.find(x => x.id === id);
+
+  // Switch screen
+  document.getElementById('screen-map').classList.remove('active');
+  document.getElementById('screen-mission').classList.add('active');
+
+  // Audio bar
+  const audioArea = document.getElementById('audio-bar-area');
+  if (m.hasAudio) {
+    audioArea.innerHTML = `
+      <div class="audio-bar">
+        <button onclick="toggleAudio()" id="audio-btn">▶️</button>
+        <span class="audio-label">🔊 ${m.title} – Story mit Audio</span>
+        <span style="font-size:11px;opacity:0.5">kein echter Audio</span>
+      </div>`;
+  } else {
+    audioArea.innerHTML = '';
+  }
+
+  // Render content
+  const content = document.getElementById('mission-content');
+  content.innerHTML = renderMission(m);
+
+  // Complete button state
+  const completeBtn = document.getElementById('complete-btn');
+  if (STATE.completed[id]) {
+    completeBtn.textContent = '✅ Abgeschlossen';
+    completeBtn.disabled = false;
+    completeBtn.classList.add('btn-gold');
+    completeBtn.onclick = () => { showMap(); };
+  } else if (m.autoComplete || m.type === 'story') {
+    completeBtn.textContent = '✅ Weiter!';
+    completeBtn.disabled = false;
+    completeBtn.onclick = () => completeMission();
+  } else {
+    completeBtn.textContent = '✅ Abschließen';
+    completeBtn.disabled = false;
+    completeBtn.onclick = () => completeMission();
+  }
+
+  // Post-render hooks
+  if (m.type === 'photo') restorePhoto(id);
+  if (m.type === 'text') restoreText(id);
+  if (m.type === 'match') initMatch(m);
+  if (m.type === 'gps') initGPS(m);
+}
+
+function renderMission(m) {
+  let html = `
+    <div class="mission-header">
+      <span class="mission-badge">${m.badge}</span>
+    </div>
+    <div class="mission-title">${m.icon} ${m.title}</div>
+  `;
+
+  if (m.story) {
+    html += `<div class="story-box"><div class="story-label">📜 Story</div>${m.story}</div>`;
+  }
+
+  switch(m.type) {
+    case 'photo':
+      html += renderPhoto(m); break;
+    case 'choice':
+      html += renderChoice(m); break;
+    case 'text':
+      html += renderText(m); break;
+    case 'match':
+      html += renderMatchPlaceholder(m); break;
+    case 'gps':
+      html += renderGPS(m); break;
+    case 'story':
+      if (!m.autoComplete) html += `<p class="card-text" style="color:var(--success);font-weight:700">Lies die Geschichte und tippe dann auf Weiter!</p>`;
+      break;
+  }
+  return html;
+}
+
+/* ======================================================
+   CAMERA SYSTEM
+   Strategie:
+   - file:// oder kein HTTPS → nativer <input capture> (öffnet direkt die Kamera-App)
+   - localhost / HTTPS       → getUserMedia Live-Vorschau
+====================================================== */
+let _camStream  = null;
+let _camFacing  = 'environment';
+let _isSecure   = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+
+function renderPhoto(m) {
+  const saved = STATE.photos[m.id];
+
+  if (saved) {
+    return `
+      <p style="font-size:14px;font-weight:700;color:var(--jungle);margin-bottom:10px">${m.photoLabel}</p>
+      <div style="position:relative;border-radius:var(--radius);overflow:hidden;margin-bottom:12px;">
+        <img src="${saved}" style="width:100%;display:block;border-radius:var(--radius);max-height:340px;object-fit:cover;">
+        <button onclick="retakePhoto(${m.id})"
+          style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.6);border:2px solid rgba(255,255,255,0.5);color:white;border-radius:50%;width:48px;height:48px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);">🔁</button>
+      </div>
+      <p class="photo-status saved" id="photo-status-${m.id}">✅ Foto gespeichert!</p>
+    `;
+  }
+
+  // Einheitliches UI für alle Kontexte (file://, http, https)
+  return `
+    <p style="font-size:14px;font-weight:700;color:var(--jungle);margin-bottom:10px">${m.photoLabel}</p>
+
+    <!-- Kamera-Vorschau / Platzhalter -->
+    <div id="cam-wrap-${m.id}" style="border-radius:var(--radius);overflow:hidden;background:#111;margin-bottom:12px;position:relative;width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;">
+      <video id="cam-video-${m.id}" playsinline muted style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+      <canvas id="cam-canvas-${m.id}" style="width:100%;height:100%;object-fit:cover;display:none;"></canvas>
+
+      <!-- Start-Platzhalter -->
+      <div id="cam-placeholder-${m.id}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;padding:24px;text-align:center;width:100%;gap:12px;">
+        <span style="font-size:56px;">📷</span>
+        <p style="font-size:15px;font-weight:700;line-height:1.4;opacity:0.9;margin:0;">Bereit für dein Foto?</p>
+        <p style="font-size:13px;opacity:0.6;margin:0;line-height:1.5;">Tippe auf „Kamera starten" –<br>der Browser fragt dann nach der Erlaubnis.</p>
+      </div>
+
+      <!-- Kamera-Wechsel-Button (erscheint wenn Kamera aktiv) -->
+      <button id="cam-flip-${m.id}" onclick="flipCamera(${m.id})"
+        style="display:none;position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.45);border:2px solid rgba(255,255,255,0.4);color:white;border-radius:50%;width:48px;height:48px;font-size:22px;cursor:pointer;align-items:center;justify-content:center;backdrop-filter:blur(6px);">🔄</button>
+    </div>
+
+    <!-- Kamera starten Button -->
+    <div id="cam-start-area-${m.id}">
+      <button onclick="startCamera(${m.id})"
+        style="display:flex;align-items:center;justify-content:center;gap:10px;background:var(--jungle);color:white;border:none;border-radius:50px;min-height:56px;width:100%;font-family:'Nunito',sans-serif;font-weight:800;font-size:17px;cursor:pointer;margin-bottom:10px;box-shadow:0 4px 16px rgba(26,107,60,0.4);">
+        📷 Kamera starten
+      </button>
+    </div>
+
+    <!-- Foto aufnehmen Button (erscheint wenn Kamera aktiv) -->
+    <button class="shutter-btn" id="cam-shutter-${m.id}" onclick="shootPhoto(${m.id})" disabled
+      style="display:none;width:100%;margin-bottom:10px;">
+      📸 Foto aufnehmen
+    </button>
+
+    <!-- Trennlinie -->
+    <div style="display:flex;align-items:center;gap:10px;margin:4px 0 10px;">
+      <div style="flex:1;height:1px;background:#e0d8d0;"></div>
+      <span style="font-size:12px;color:var(--muted);font-weight:700;">oder</span>
+      <div style="flex:1;height:1px;background:#e0d8d0;"></div>
+    </div>
+
+    <!-- Galerie -->
+    <label style="display:flex;align-items:center;justify-content:center;gap:10px;background:white;color:var(--jungle);border:2.5px solid var(--jungle);border-radius:50px;min-height:48px;font-family:'Nunito',sans-serif;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:12px;">
+      🖼 Foto aus Galerie wählen
+      <input type="file" accept="image/*" style="display:none;" onchange="handleFilePhoto(event,${m.id})">
+    </label>
+
+    <p class="photo-status" id="photo-status-${m.id}">Kamera starten oder Foto aus Galerie wählen</p>
+  `;
+}
+
+/* ---- getUserMedia Live-Kamera ---- */
+async function startCamera(id) {
+  const placeholder = document.getElementById('cam-placeholder-' + id);
+  const video       = document.getElementById('cam-video-'       + id);
+  const shutter     = document.getElementById('cam-shutter-'     + id);
+  const flipBtn     = document.getElementById('cam-flip-'        + id);
+  const status      = document.getElementById('photo-status-'    + id);
+  const startArea   = document.getElementById('cam-start-area-'  + id);
+
+  // Ladeanimation anzeigen
+  if (placeholder) {
+    placeholder.style.display = 'flex';
+    placeholder.innerHTML = `
+      <span style="font-size:44px;">⏳</span>
+      <p style="color:white;margin-top:12px;font-weight:700;font-size:15px;">Kamera wird gestartet…</p>
+      <p style="color:rgba(255,255,255,0.6);font-size:13px;margin-top:6px;line-height:1.5;">Der Browser fragt jetzt nach<br>der Kamera-Erlaubnis.</p>`;
+  }
+  if (startArea) startArea.style.display = 'none';
+
+  stopCameraIfRunning();
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    // API wirklich nicht vorhanden (sehr alte Browser) → native Fallback
+    _showNativeFallback(id);
+    return;
+  }
+
+  try {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: _camFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+    } catch {
+      // Fallback: ohne facingMode-Präferenz probieren
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+
+    _camStream = stream;
+    if (placeholder) placeholder.style.display = 'none';
+    video.srcObject = stream;
+    video.style.display = 'block';
+
+    await new Promise(resolve => {
+      video.onloadedmetadata = resolve;
+      setTimeout(resolve, 4000);
+    });
+    try { await video.play(); } catch {}
+
+    if (shutter) { shutter.style.display = 'flex'; shutter.disabled = false; }
+    if (flipBtn)  flipBtn.style.display = 'flex';
+    if (status)   status.textContent = '📷 Kamera aktiv – tippe auf „Foto aufnehmen"';
+
+  } catch (err) {
+    console.warn('Kamera-Fehler:', err.name, err.message);
+    if (startArea) startArea.style.display = 'block';
+
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      _showPermissionDenied(id);
+    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      _showLiveFallback(id, 'Keine Kamera gefunden – bitte Foto aus Galerie wählen');
+    } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+      _showLiveFallback(id, 'Kamera wird gerade von einer anderen App verwendet');
+    } else {
+      _showLiveFallback(id, 'Kamera nicht verfügbar – bitte Foto aus Galerie wählen');
+    }
+  }
+}
+
+function _showPermissionDenied(id) {
+  const placeholder = document.getElementById('cam-placeholder-' + id);
+  if (!placeholder) return;
+  placeholder.style.display = 'flex';
+  placeholder.innerHTML = `
+    <span style="font-size:44px;">🔒</span>
+    <p style="color:white;font-weight:800;font-size:15px;margin:10px 0 4px;text-align:center;">Kamerazugriff verweigert</p>
+    <p style="color:rgba(255,255,255,0.65);font-size:13px;text-align:center;line-height:1.6;margin-bottom:12px;">
+      Bitte erlaube den Kamerazugriff in deinen<br>Browser-Einstellungen und versuche es erneut.<br>
+      <span style="opacity:0.5;font-size:12px;">(Adressleiste → 🔒 / ⚙ → Kamera → Erlauben)</span>
+    </p>
+    <button onclick="startCamera(${id})"
+      style="background:var(--gold);color:white;border:none;border-radius:50px;padding:12px 24px;font-weight:800;font-size:14px;cursor:pointer;min-height:48px;margin-bottom:10px;">
+      🔄 Nochmal versuchen
+    </button>
+    <label style="background:rgba(255,255,255,0.15);color:white;padding:12px 20px;border-radius:50px;cursor:pointer;font-weight:700;font-size:13px;border:2px solid rgba(255,255,255,0.25);min-height:44px;display:flex;align-items:center;gap:8px;">
+      🖼 Stattdessen aus Galerie wählen
+      <input type="file" accept="image/*" style="display:none;" onchange="handleFilePhoto(event,${id})">
+    </label>`;
+  showToast('🔒 Kamerazugriff verweigert – Einstellungen prüfen');
+}
+
+function _showNativeFallback(id) {
+  // Für file:// Kontext: nativer input mit capture
+  const placeholder = document.getElementById('cam-placeholder-' + id);
+  const startArea   = document.getElementById('cam-start-area-'  + id);
+  if (startArea) startArea.style.display = 'none';
+  if (placeholder) {
+    placeholder.style.display = 'flex';
+    placeholder.innerHTML = `
+      <span style="font-size:44px;">📷</span>
+      <p style="color:white;font-weight:700;font-size:15px;margin:10px 0 6px;text-align:center;line-height:1.4;">Kamera-App öffnen</p>
+      <p style="color:rgba(255,255,255,0.6);font-size:13px;text-align:center;line-height:1.5;margin-bottom:14px;">Tippe unten, um die Kamera zu öffnen.</p>
+      <label style="background:var(--jungle);color:white;padding:14px 24px;border-radius:50px;cursor:pointer;font-weight:800;font-size:15px;min-height:52px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(26,107,60,0.4);">
+        📸 Kamera öffnen
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleFilePhoto(event,${id})">
+      </label>`;
+  }
+}
+
+function _showLiveFallback(id, msg) {
+  const placeholder = document.getElementById('cam-placeholder-' + id);
+  if (!placeholder) return;
+  placeholder.style.display = 'flex';
+  placeholder.innerHTML = `
+    <span style="font-size:44px;">⚠️</span>
+    <p style="color:white;font-weight:700;font-size:15px;margin:10px 0 6px;text-align:center;line-height:1.4;">${msg}</p>
+    <label style="background:var(--gold);color:white;padding:14px 24px;border-radius:50px;cursor:pointer;font-weight:800;font-size:15px;min-height:52px;display:flex;align-items:center;gap:8px;margin-top:8px;">
+      🖼 Foto hochladen
+      <input type="file" accept="image/*" style="display:none;" onchange="handleFilePhoto(event,${id})">
+    </label>
+    <button onclick="startCamera(${id})"
+      style="margin-top:12px;background:none;border:2px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);font-size:13px;padding:8px 18px;border-radius:30px;cursor:pointer;font-weight:700;">
+      🔄 Nochmal versuchen
+    </button>`;
+  showToast('⚠️ ' + msg.split('–')[0].trim());
+}
+
+async function flipCamera(id) {
+  _camFacing = _camFacing === 'environment' ? 'user' : 'environment';
+  await startCamera(id);
+}
+
+function shootPhoto(id) {
+  const video   = document.getElementById('cam-video-'   + id);
+  const canvas  = document.getElementById('cam-canvas-'  + id);
+  const wrap    = document.getElementById('cam-wrap-'    + id);
+  const shutter = document.getElementById('cam-shutter-' + id);
+  const flipBtn = document.getElementById('cam-flip-'    + id);
+  const status  = document.getElementById('photo-status-'+ id);
+  if (!video || !canvas) return;
+
+  const w = video.videoWidth || 640, h = video.videoHeight || 480;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (_camFacing === 'user') {
+    ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, w, h); ctx.restore();
+  } else {
+    ctx.drawImage(video, 0, 0, w, h);
+  }
+
+  // Flash
+  if (wrap) { wrap.style.transition='opacity 0.06s'; wrap.style.opacity='0'; setTimeout(()=>{ wrap.style.opacity='1'; }, 100); }
+
+  stopCameraIfRunning();
+  video.style.display  = 'none';
+  canvas.style.display = 'block';
+  if (shutter) { shutter.disabled = true; shutter.style.display = 'none'; }
+  if (flipBtn) { flipBtn.textContent='🔁'; flipBtn.title='Neu aufnehmen'; flipBtn.onclick=()=>retakePhoto(id); }
+  if (status) { status.textContent='✅ Foto gespeichert!'; status.classList.add('saved'); }
+
+  STATE.photos[id] = canvas.toDataURL('image/jpeg', 0.88);
+  saveState();
+  showToast('📸 Foto gespeichert!');
+}
+
+function retakePhoto(id) {
+  STATE.photos[id] = null;
+  saveState();
+  stopCameraIfRunning();
+  const m = MISSIONS.find(x => x.id === id);
+  document.getElementById('mission-content').innerHTML = renderMission(m);
+  showToast('🔁 Bitte neues Foto aufnehmen');
+}
+
+function handleFilePhoto(event, id) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    STATE.photos[id] = e.target.result;
+    saveState();
+    const m = MISSIONS.find(x => x.id === id);
+    document.getElementById('mission-content').innerHTML = renderMission(m);
+    showToast('🖼 Foto gespeichert!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function restorePhoto(id) { /* renderPhoto() baut das Foto direkt ein */ }
+
+function stopCameraIfRunning() {
+  if (_camStream) { _camStream.getTracks().forEach(t => t.stop()); _camStream = null; }
+}
+
+/* ===== CHOICE ===== */
+function renderChoice(m) {
+  const saved = STATE.answers[m.id];
+  let html = `<p style="font-size:15px;font-weight:700;margin-bottom:12px;color:var(--text)">${m.question}</p><div class="choice-list">`;
+  m.choices.forEach((c, i) => {
+    let cls = 'choice-btn';
+    if (saved !== undefined) {
+      if (i === m.correct) cls += ' correct';
+      else if (parseInt(saved) === i) cls += ' wrong';
+    }
+    html += `<button class="${cls}" onclick="selectChoice(${m.id},${i},${m.correct})">${c}</button>`;
+  });
+  html += '</div>';
+  if (saved !== undefined) {
+    const correct = parseInt(saved) === m.correct;
+    html += `<p class="${correct ? 'text-success' : 'text-danger'}">${correct ? m.correctMsg : m.wrongMsg}</p>`;
+  }
+  return html;
+}
+
+function selectChoice(mId, chosen, correct) {
+  if (STATE.answers[mId] !== undefined) return;
+  STATE.answers[mId] = chosen;
+  saveState();
+  // Re-render
+  const m = MISSIONS.find(x => x.id === mId);
+  const list = document.querySelector('.choice-list');
+  if (!list) return;
+  const btns = list.querySelectorAll('.choice-btn');
+  btns.forEach((btn, i) => {
+    if (i === correct) btn.classList.add('correct');
+    else if (i === chosen) btn.classList.add('wrong');
+    btn.onclick = null;
+  });
+  const msg = document.createElement('p');
+  const ok = chosen === correct;
+  msg.className = ok ? 'text-success' : 'text-danger';
+  msg.textContent = ok ? m.correctMsg : m.wrongMsg;
+  list.after(msg);
+  showToast(ok ? '🎉 Richtig!' : '❌ Nicht ganz...');
+}
+
+/* ===== TEXT ===== */
+function renderText(m) {
+  const saved = STATE.answers[m.id] || '';
+  return `
+    <p style="font-size:15px;font-weight:700;margin-bottom:8px;color:var(--text)">${m.question}</p>
+    ${m.hint ? `<p style="font-size:12px;color:var(--muted);margin-bottom:10px">${m.hint}</p>` : ''}
+    <textarea class="text-input-area" id="text-input-${m.id}" placeholder="${m.placeholder}">${saved}</textarea>
+    <p id="text-save-status-${m.id}" style="font-size:12px;color:var(--success)"></p>
+  `;
+}
+
+function restoreText(id) {
+  const el = document.getElementById('text-input-' + id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    STATE.answers[id] = el.value;
+    saveState();
+    const st = document.getElementById('text-save-status-' + id);
+    if (st) st.textContent = '💾 Gespeichert';
+  });
+}
+
+/* ===== MATCH ===== */
+function renderMatchPlaceholder(m) {
+  return `
+    <p style="font-size:15px;font-weight:700;margin-bottom:12px;color:var(--text)">${m.question}</p>
+    <div id="match-area"></div>
+    <p id="match-result" style="margin-top:10px;font-weight:700"></p>
+  `;
+}
+
+function initMatch(m) {
+  const area = document.getElementById('match-area');
+  if (!area) return;
+  const saved = STATE.matchResults[m.id] || {};
+  // If already all matched
+  const allDone = Object.keys(saved).length === m.leftItems.length;
+
+  let leftHtml = '<div class="match-col"><h4>Tier</h4>';
+  m.leftItems.forEach((item, i) => {
+    const matched = saved[i] !== undefined;
+    leftHtml += `<div class="match-item ${matched ? 'matched' : ''}" id="ml-${i}" onclick="matchLeft(${i})">${item}</div>`;
+  });
+  leftHtml += '</div>';
+
+  let rightHtml = '<div class="match-col"><h4>Herkunft</h4>';
+  m.rightItems.forEach((item, i) => {
+    const isUsed = Object.values(saved).includes(i);
+    rightHtml += `<div class="match-item ${isUsed ? 'matched' : ''}" id="mr-${i}" onclick="matchRight(${i})">${item}</div>`;
+  });
+  rightHtml += '</div>';
+
+  area.innerHTML = `<div class="match-container">${leftHtml}${rightHtml}</div>`;
+
+  if (allDone) {
+    const res = document.getElementById('match-result');
+    if (res) { res.textContent = '✅ Alle Zuordnungen korrekt!'; res.style.color = 'var(--success)'; }
+  }
+}
+
+function matchLeft(i) {
+  if (matchSelLeft === i) { matchSelLeft = null; clearMatchHighlight(); return; }
+  matchSelLeft = i;
+  clearMatchHighlight();
+  const el = document.getElementById('ml-' + i);
+  if (el && !el.classList.contains('matched')) el.classList.add('selected');
+  if (matchSelRight !== null) tryMatch();
+}
+
+function matchRight(i) {
+  if (matchSelRight === i) { matchSelRight = null; clearMatchHighlight(); return; }
+  matchSelRight = i;
+  clearMatchHighlight();
+  const el = document.getElementById('mr-' + i);
+  if (el && !el.classList.contains('matched')) el.classList.add('selected');
+  if (matchSelLeft !== null) tryMatch();
+}
+
+function clearMatchHighlight() {
+  document.querySelectorAll('.match-item.selected').forEach(el => el.classList.remove('selected'));
+}
+
+function tryMatch() {
+  const m = MISSIONS.find(x => x.id === currentMissionId);
+  const l = matchSelLeft, r = matchSelRight;
+  matchSelLeft = null; matchSelRight = null;
+  clearMatchHighlight();
+
+  if (m.correctPairs[l] === r) {
+    // Correct
+    if (!STATE.matchResults[m.id]) STATE.matchResults[m.id] = {};
+    STATE.matchResults[m.id][l] = r;
+    saveState();
+    const elL = document.getElementById('ml-' + l);
+    const elR = document.getElementById('mr-' + r);
+    if (elL) elL.classList.add('matched');
+    if (elR) elR.classList.add('matched');
+    showToast('✅ Richtig zugeordnet!');
+    // Check all done
+    if (Object.keys(STATE.matchResults[m.id]).length === m.leftItems.length) {
+      const res = document.getElementById('match-result');
+      if (res) { res.textContent = '🎉 Alle Zuordnungen korrekt!'; res.style.color = 'var(--success)'; }
+      showToast('🎉 Alle richtig!');
+    }
+  } else {
+    const elL = document.getElementById('ml-' + l);
+    const elR = document.getElementById('mr-' + r);
+    if (elL) { elL.classList.add('wrong-match'); setTimeout(() => elL.classList.remove('wrong-match'), 400); }
+    if (elR) { elR.classList.add('wrong-match'); setTimeout(() => elR.classList.remove('wrong-match'), 400); }
+    showToast('❌ Nicht ganz – probiert nochmal!');
+  }
+}
+
+/* ===== GPS ===== */
+function renderGPS(m) {
+  const done = STATE.gpsStatus[m.id] === 'done';
+  return `
+    <div class="gps-display">
+      <div class="gps-icon">${done ? '✅' : '📍'}</div>
+      <p>${done ? 'Standort erreicht!' : 'Aktiviert GPS und geht zum ' + m.targetLabel}</p>
+      <div class="gps-status" id="gps-status-txt">${done ? 'Mission erfüllt!' : 'Warte auf GPS...'}</div>
+    </div>
+    <div class="gps-bar"><div class="gps-bar-fill" id="gps-bar-fill" style="width:${done?'100':'0'}%"></div></div>
+    <button class="btn btn-sky" onclick="startGPS()" ${done ? 'disabled' : ''}>📍 GPS starten</button>
+  `;
+}
+
+function initGPS(m) {
+  if (STATE.gpsStatus[m.id] === 'done') return;
+}
+
+function startGPS() {
+  const m = MISSIONS.find(x => x.id === currentMissionId);
+  if (!navigator.geolocation) {
+    showToast('⚠️ GPS nicht verfügbar auf diesem Gerät');
+    return;
+  }
+  const statusTxt = document.getElementById('gps-status-txt');
+  if (statusTxt) statusTxt.textContent = '📡 GPS wird gesucht...';
+
+  if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const dist = haversine(pos.coords.latitude, pos.coords.longitude, m.targetLat, m.targetLng);
+      const pct = Math.max(0, Math.min(100, Math.round((1 - dist / m.targetRadius) * 100)));
+      const fill = document.getElementById('gps-bar-fill');
+      if (fill) fill.style.width = pct + '%';
+      if (statusTxt) statusTxt.textContent = `Entfernung: ${Math.round(dist)}m (Ziel: ${m.targetRadius}m)`;
+      if (dist <= m.targetRadius) {
+        STATE.gpsStatus[m.id] = 'done';
+        saveState();
+        navigator.geolocation.clearWatch(gpsWatchId);
+        showToast('📍 Standort erreicht! Mission erfüllt!');
+        if (statusTxt) statusTxt.textContent = '✅ Mission erfüllt!';
+        if (fill) fill.style.width = '100%';
+      }
+    },
+    (err) => {
+      if (statusTxt) statusTxt.textContent = '⚠️ GPS-Fehler: ' + err.message;
+      showToast('⚠️ GPS-Fehler – bitte Berechtigungen prüfen');
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+  );
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+/* ======================================================
+   COMPLETE MISSION
+====================================================== */
+function completeMission() {
+  const m = MISSIONS.find(x => x.id === currentMissionId);
+  // Validate
+  if (m.type === 'choice' && STATE.answers[m.id] === undefined) {
+    showToast('⚠️ Bitte erst eine Antwort wählen!'); return;
+  }
+  if (m.type === 'text') {
+    const el = document.getElementById('text-input-' + m.id);
+    if (el && el.value.trim()) STATE.answers[m.id] = el.value.trim();
+    if (!STATE.answers[m.id]) { showToast('⚠️ Bitte erst eine Antwort eingeben!'); return; }
+  }
+  if (m.type === 'photo' && !STATE.photos[m.id]) { stopCameraIfRunning();
+    showToast('⚠️ Bitte erst ein Foto machen!'); return; }
+  if (m.type === 'gps' && STATE.gpsStatus[m.id] !== 'done') {
+    // Allow skip with toast
+    showToast('📍 GPS noch nicht erfüllt – bitte zum Zielort gehen!');
+    // Still allow complete after 2s for demo
+    setTimeout(() => {
+      STATE.completed[m.id] = true;
+      saveState();
+      updateProgressBar();
+      showMap();
+    }, 2000);
+    return;
+  }
+  if (m.type === 'match') {
+    const mm = MISSIONS.find(x => x.id === m.id);
+    const done = (STATE.matchResults[m.id] && Object.keys(STATE.matchResults[m.id]).length === mm.leftItems.length);
+    if (!done) { showToast('⚠️ Bitte alle Zuordnungen korrekt abschließen!'); return; }
+  }
+
+  STATE.completed[m.id] = true;
+  saveState();
+  updateProgressBar();
+  if (m.type === 'photo') stopCameraIfRunning();
+  showToast('🎉 Mission abgeschlossen!');
+
+  // Check if all done
+  if (doneCount() === MISSIONS.length) {
+    setTimeout(showCompletion, 800);
+    return;
+  }
+
+  setTimeout(showMap, 600);
+}
+
+/* ======================================================
+   MAP
+====================================================== */
+function showMap() {
+  stopCameraIfRunning();
+  if (gpsWatchId) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+  document.getElementById('screen-mission').classList.remove('active');
+  document.getElementById('screen-map').classList.add('active');
+  renderMissionList();
+  updateProgressBar();
+}
+
+/* ======================================================
+   COMPLETION
+====================================================== */
+function showCompletion() {
+  const content = document.getElementById('mission-content');
+  document.getElementById('screen-map').classList.remove('active');
+  document.getElementById('screen-mission').classList.add('active');
+  document.getElementById('audio-bar-area').innerHTML = '';
+  document.getElementById('mission-nav').style.display = 'none';
+  content.innerHTML = `
+    <div class="completion">
+      <div class="trophy">🏆</div>
+      <h2>Abenteuer abgeschlossen!</h2>
+      <p>Ihr seid echte Meister-Entdecker! Alle ${MISSIONS.length} Missionen erfolgreich gemeistert. Dr. Bartaffe hat keine Chance gehabt!</p>
+      <div class="card" style="text-align:left;margin-bottom:16px">
+        <div class="card-title">📊 Eure Statistik</div>
+        <p style="font-size:14px;color:var(--muted)">Team: <strong>${STATE.playerName}</strong></p>
+        <p style="font-size:14px;color:var(--muted)">Fotos gemacht: <strong>${Object.keys(STATE.photos).length}</strong></p>
+        <p style="font-size:14px;color:var(--muted)">Antworten gegeben: <strong>${Object.keys(STATE.answers).length}</strong></p>
+        <p style="font-size:14px;color:var(--muted)">Modus: <strong>${STATE.mode === 'team' ? 'Team 👥' : 'Solo 🦸'}</strong></p>
+      </div>
+      <button class="btn btn-gold" onclick="resetGame()">🔄 Neues Spiel starten</button>
+    </div>
+  `;
+}
+
+function resetGame() {
+  STATE = { playerName: '', mode: '', completed: {}, answers: {}, photos: {}, gpsStatus: {}, matchResults: {} };
+  saveState();
+  location.reload();
+}
+
+/* ======================================================
+   AUDIO (UI only — no actual audio file)
+====================================================== */
+let audioPlaying = false;
+function toggleAudio() {
+  audioPlaying = !audioPlaying;
+  const btn = document.getElementById('audio-btn');
+  if (btn) btn.textContent = audioPlaying ? '⏸️' : '▶️';
+  showToast(audioPlaying ? '🎧 Audio-Modus (Demo)' : '⏸️ Audio pausiert');
+}
+
+/* ======================================================
+   TOAST
+====================================================== */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ======================================================
+   DEV TOOLS
+====================================================== */
+function openDevPanel() {
+  devRefreshMissionGrid();
+  devRefreshState();
+  // Pre-fill name input
+  const ni = document.getElementById('dev-name-input');
+  if (ni) ni.value = STATE.playerName || '';
+  document.getElementById('dev-panel').classList.add('open');
+}
+
+function closeDevPanel() {
+  document.getElementById('dev-panel').classList.remove('open');
+}
+
+function devRefreshMissionGrid() {
+  const grid = document.getElementById('dev-mission-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  MISSIONS.forEach(m => {
+    const done = !!STATE.completed[m.id];
+    const btn = document.createElement('button');
+    btn.className = 'dev-mission-btn' + (done ? ' is-done' : '');
+    btn.innerHTML = `<span class="dev-m-id">#${m.id} ${m.badge}</span>${m.icon} ${m.title.slice(0,28)}${m.title.length>28?'…':''}`;
+    btn.onclick = () => devJumpToMission(m.id);
+    grid.appendChild(btn);
+  });
+}
+
+function devRefreshState() {
+  const box = document.getElementById('dev-state-box');
+  if (!box) return;
+  const summary = {
+    player: STATE.playerName,
+    mode: STATE.mode,
+    completed: Object.keys(STATE.completed).length + ' / ' + MISSIONS.length,
+    completedIds: Object.keys(STATE.completed).map(Number),
+    answers: Object.keys(STATE.answers).length,
+    photos: Object.keys(STATE.photos).length,
+    gps: STATE.gpsStatus,
+  };
+  box.textContent = JSON.stringify(summary, null, 2);
+}
+
+function devCopyState() {
+  const text = JSON.stringify(STATE, null, 2);
+  navigator.clipboard.writeText(text).then(() => showToast('📋 State kopiert!')).catch(() => showToast('⚠️ Kopieren fehlgeschlagen'));
+}
+
+function devJumpToMission(id) {
+  closeDevPanel();
+  stopCameraIfRunning();
+  // Ensure intro is dismissed
+  document.getElementById('intro-overlay').style.display = 'none';
+  document.getElementById('top-bar').style.display = 'flex';
+  document.getElementById('progress-bar-wrap').style.display = 'block';
+  if (!STATE.playerName) { STATE.playerName = 'Dev'; STATE.mode = 'solo'; saveState(); }
+  // Unlock all missions up to this one
+  const idx = MISSIONS.findIndex(m => m.id === id);
+  for (let i = 0; i < idx; i++) {
+    if (!STATE.completed[MISSIONS[i].id]) {
+      STATE.completed[MISSIONS[i].id] = true;
+    }
+  }
+  saveState();
+  updateProgressBar();
+  openMission(id);
+  showToast('🔀 Gesprungen zu: ' + MISSIONS.find(m=>m.id===id).title);
+}
+
+function devGoMap() {
+  closeDevPanel();
+  stopCameraIfRunning();
+  document.getElementById('intro-overlay').style.display = 'none';
+  document.getElementById('top-bar').style.display = 'flex';
+  document.getElementById('progress-bar-wrap').style.display = 'block';
+  if (!STATE.playerName) { STATE.playerName = 'Dev'; STATE.mode = 'solo'; saveState(); }
+  showMap();
+}
+
+function devGoIntro() {
+  closeDevPanel();
+  stopCameraIfRunning();
+  document.getElementById('intro-overlay').style.display = 'flex';
+  document.getElementById('top-bar').style.display = 'none';
+  document.getElementById('progress-bar-wrap').style.display = 'none';
+  document.getElementById('screen-map').classList.add('active');
+  document.getElementById('screen-mission').classList.remove('active');
+}
+
+function devReset() {
+  if (!confirm('Wirklich alles zurücksetzen? Alle Fortschritte, Fotos und Antworten werden gelöscht.')) return;
+  STATE = { playerName: '', mode: '', completed: {}, answers: {}, photos: {}, gpsStatus: {}, matchResults: {} };
+  saveState();
+  closeDevPanel();
+  location.reload();
+}
+
+function devCompleteAll() {
+  MISSIONS.forEach(m => { STATE.completed[m.id] = true; });
+  saveState();
+  updateProgressBar();
+  devRefreshMissionGrid();
+  devRefreshState();
+  renderMissionList();
+  showToast('✅ Alle Missionen abgeschlossen!');
+}
+
+function devCompleteUpTo() {
+  if (currentMissionId === null) { showToast('⚠️ Keine Mission offen'); return; }
+  const idx = MISSIONS.findIndex(m => m.id === currentMissionId);
+  for (let i = 0; i <= idx; i++) { STATE.completed[MISSIONS[i].id] = true; }
+  saveState();
+  updateProgressBar();
+  devRefreshMissionGrid();
+  devRefreshState();
+  showToast('⏩ Bis Mission #' + currentMissionId + ' abgeschlossen');
+}
+
+function devClearCompleted() {
+  STATE.completed = {};
+  saveState();
+  updateProgressBar();
+  devRefreshMissionGrid();
+  devRefreshState();
+  renderMissionList();
+  showToast('❌ Fortschritt gelöscht');
+}
+
+function devSetName() {
+  const ni = document.getElementById('dev-name-input');
+  if (!ni || !ni.value.trim()) return;
+  STATE.playerName = ni.value.trim();
+  saveState();
+  devRefreshState();
+  renderMissionList();
+  showToast('✏️ Name: ' + STATE.playerName);
+}
+
+function devSetMode(m) {
+  STATE.mode = m;
+  saveState();
+  devRefreshState();
+  renderMissionList();
+  showToast('Modus: ' + (m === 'team' ? 'Team 👥' : 'Solo 🦸'));
+}
+
+// Show FAB after adventure starts
+function showDevFab() {
+  const fab = document.getElementById('dev-fab');
+  if (fab) fab.style.display = 'block';
+}
+</script>
+</body>
+</html>
